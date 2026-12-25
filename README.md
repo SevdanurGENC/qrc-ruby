@@ -46,7 +46,7 @@ The Santa Fe series is downloaded automatically on first use. The wind data are 
 ## Planned
 
 - Port the pulse sequences to [Pulser](https://github.com/pasqal-io/Pulser) for Ruby's device specification
-- Parallel chains in one register; 2 evolution times per input
+- Parallel chains in one register; 8 evolution times × 125 shots per input (better than 2 times × 500 shots at the same budget in emulation)
 - Hardware runs, shot sweep, comparison with the Aquila experiment (Kornjača et al. 2024, arXiv:2407.02553)
 
 ## Licence
