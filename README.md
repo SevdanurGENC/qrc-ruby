@@ -43,6 +43,8 @@ The Santa Fe series is downloaded automatically on first use. The wind data are 
 - `qrc_ruby/data.py`: data loaders
 - `scripts/run_benchmarks.py`: reproduces the table above
 - `qrc_ruby/pulser_backend.py`: the same reservoir as Pulser sequences: local encoding via a detuning map, and global encoding on Pulser's `AnalogDevice` (`global_encoding_sequence`)
+- `qrc_ruby/noise.py`, `scripts/validate_noise.py`, `scripts/run_noise_study.py`: hardware-like noise model, its check against Pulser, and the noise study
+- `scripts/run_wind_calendar.py`, `scripts/run_param_sweep.py`: wind with calendar inputs; parameter search
 - `scripts/validate_pulser.py`: checks Pulser against our emulator for both encodings (largest difference in atom and pair excitations: 2.4e-3 local, 1.2e-3 global)
 
 ## Global encoding (no local addressing)
@@ -59,6 +61,31 @@ If the device has no site-resolved detuning, the 8 input values are applied one 
 | Wind 6 h | global | 0.223 | 0.238 | 0.234 | 0.229 |
 
 Global encoding is clearly better without shot noise, but with 100 to 1000 shots it is on a par with, or slightly worse than, local encoding. It is a workable fallback if Ruby has no local addressing. In Pulser the segments must be multiples of the 4 ns clock, so we use 252 ns.
+
+## Hardware-like noise
+
+`qrc_ruby/noise.py` adds shot-to-shot hardware noise to the emulator: Rabi amplitude error, per-atom Doppler detuning, 3D position error, missing atoms (taken out of the dynamics) and readout errors. `scripts/validate_noise.py` checks each source against Pulser's own noise model: for all single and pair observables the difference stays within 2.6 standard errors of Pulser's sampling error. `scripts/run_noise_study.py` reruns the tasks with it.
+
+Realistic scenario (Pulser's defaults and common literature values, not Ruby's calibration): 5 % amplitude, 0.0955 MHz Doppler (50 µK), 0.1 µm in-plane and 0.52 µm out-of-plane position, 0.5 % missing atoms, 1 % false positive, 5 % false negative; pessimistic: all doubled. Test NMSE at 125 shots (3 repeats):
+
+| Task | Encoding | Shots only | Realistic | Pessimistic | Linear |
+|---|---|---|---|---|---|
+| Santa Fe A | local | 0.063 | 0.060 | 0.091 | 0.098 |
+| Santa Fe A | global | 0.066 | 0.093 | 0.129 | 0.098 |
+| Santa Fe B | local | 0.068 | 0.081 | 0.101 | 0.201 |
+| Santa Fe B | global | 0.085 | 0.132 | 0.151 | 0.201 |
+| Wind 6 h | local | 0.239 | 0.236 | 0.238 | 0.222 |
+| Wind 6 h | global | 0.237 | 0.239 | 0.239 | 0.222 |
+
+Local encoding loses at most 20 % under realistic noise and stays well ahead of the linear model on the laser series; global encoding loses 42 to 55 % and needs more shots.
+
+## Wind with calendar inputs
+
+`scripts/run_wind_calendar.py`: trained on all of 2024-2025 with hour-of-day and day-of-year inputs. Test NMSE: linear 0.219, quadratic 0.206, ESN (168 nodes) 0.223, QRC exact 0.215, QRC 125 shots 0.225, QRC realistic noise 125 shots 0.223. No reservoir improves on the linear model here.
+
+## Parameter search
+
+`scripts/run_param_sweep.py`: 36 local-encoding settings (Rabi 0.5/1/2 MHz, detuning 0.5/1/2/3 MHz, readout up to 2/4/8 µs), chosen on validation data at 125 shots. Chosen: 0.5 MHz, 0.5 MHz, 4 µs. Test NMSE at 125 shots under realistic noise: 0.059 (A) and 0.076 (B), against 0.060 and 0.081 for the default setting.
 
 ## Planned
 
