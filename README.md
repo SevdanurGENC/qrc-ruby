@@ -38,14 +38,20 @@ The Santa Fe series is downloaded automatically on first use. The wind data are 
 
 ## Layout
 
-- `qrc_ruby/reservoir.py`: exact emulator of the Rydberg-chain reservoir, with shot sampling
+- `qrc_ruby/reservoir.py`: exact emulator of the Rydberg-chain reservoir, with shot sampling; `GlobalEncodingReservoir` writes the input window in time through a global detuning (no local addressing needed)
 - `qrc_ruby/baselines.py`: ridge readout, NMSE, lag windows, echo state network
 - `qrc_ruby/data.py`: data loaders
 - `scripts/run_benchmarks.py`: reproduces the table above
+- `qrc_ruby/pulser_backend.py`: the same reservoir as Pulser sequences (local detuning via a detuning map)
+- `scripts/validate_pulser.py`: checks Pulser against our emulator (largest difference in atom and pair excitations about 2e-3)
+
+## Global encoding (no local addressing)
+
+If the device has no site-resolved detuning, the 8 input values are applied one after another as segments of a global detuning (0.25 µs each) on an irregularly spaced chain. In exact emulation with the same readout, this gave test NMSE 0.0010 on Santa Fe A and 0.0092 on Santa Fe B, against 0.0144 and 0.0141 for local encoding. These are noiseless results; the settings were chosen on Santa Fe A, and shot noise and the wind task are still to be tested.
 
 ## Planned
 
-- Port the pulse sequences to [Pulser](https://github.com/pasqal-io/Pulser) for Ruby's device specification
+- Ported to [Pulser](https://github.com/pasqal-io/Pulser) on a mock device with local detuning; still to do: Ruby's device specification, and the global encoding in Pulser
 - Parallel chains in one register; 8 evolution times × 125 shots per input (better than 2 times × 500 shots at the same budget in emulation)
 - Hardware runs, shot sweep, comparison with the Aquila experiment (Kornjača et al. 2024, arXiv:2407.02553)
 

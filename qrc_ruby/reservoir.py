@@ -64,3 +64,40 @@ class RydbergChainReservoir:
     def transform(self, windows, shots=None, rng=None):
         probs = np.stack([self.probabilities(w) for w in windows])
         return self.features(probs, shots, rng)
+
+
+class GlobalEncodingReservoir(RydbergChainReservoir):
+    """Same chain, but no local addressing: the input window is written in time.
+
+    Each of the L values sets a global detuning dmax * (2x - 1) for one segment of
+    length `segment_us`, oldest value first. After the last segment the chain evolves
+    freely (zero detuning) and is measured at `times_us` after the encoding ends.
+    Uneven spacing (`positions_um`) breaks the mirror symmetry of a regular chain.
+    """
+
+    def __init__(self, n_atoms=8, positions_um=None, segment_us=0.25, omega_mhz=1.0,
+                 detuning_mhz=1.0, times_us=(0.0, 0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 2.5),
+                 c6=865723.0, seed=7):
+        super().__init__(n_atoms=n_atoms, spacing_um=6.0, omega_mhz=omega_mhz,
+                         detuning_mhz=detuning_mhz, times_us=times_us, c6=c6)
+        if positions_um is None:   # irregular chain, spacings drawn in [5.5, 7.5] um
+            gaps = np.random.default_rng(seed).uniform(5.5, 7.5, n_atoms - 1)
+            positions_um = np.concatenate([[0.0], np.cumsum(gaps)])
+        self.positions = np.asarray(positions_um, float)
+        self.vint = np.zeros(self.dim)
+        for i in range(self.L):
+            for j in range(i + 1, self.L):
+                self.vint += c6 / abs(self.positions[i] - self.positions[j]) ** 6 * self.bits[:, i] * self.bits[:, j]
+        self.segment = segment_us
+        self.n_exc = self.bits.sum(1)
+        self.free_E, self.free_V = np.linalg.eigh(self.hx + np.diag(self.vint))
+
+    def probabilities(self, x_window):
+        psi = np.zeros(self.dim, complex)
+        psi[0] = 1
+        h0 = self.hx + np.diag(self.vint)
+        for xv in np.clip(np.asarray(x_window, float), 0, 1):
+            E, V = np.linalg.eigh(h0 - np.diag(self.n_exc * self.dmax * (2 * xv - 1)))
+            psi = V @ (np.exp(-1j * E * self.segment) * (V.conj().T @ psi))
+        c = self.free_V.conj().T @ psi
+        return np.abs(self.free_V @ (c[:, None] * np.exp(-1j * np.outer(self.free_E, self.times)))) ** 2
