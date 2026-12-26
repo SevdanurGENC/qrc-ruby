@@ -1,3 +1,9 @@
-numpy>=1.24
-pandas>=2.0
-pulser>=1.10
+# Versions used for the published results (Python 3.13).
+# Minimal install: pip install .   Everything: pip install .[all]
+numpy==2.5.3
+pandas==3.0.5
+pulser==1.10.3
+pulser-simulation==1.10.3
+qutip==5.4.0
+scikit-learn==1.9.1
+pytest==9.1.1

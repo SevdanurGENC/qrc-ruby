@@ -15,11 +15,10 @@ classical model of the reservoir's size), gradient boosting, and the quantum res
 (local encoding) without and with shot and hardware noise.
 
 Usage:
-    python scripts/run_wind_weather.py --wind data/epias.csv --weather data/open-meteo.csv \
+    python scripts/run_wind_weather.py --wind data/epias.csv --weather data/open-meteo-wind100m.csv \
         --out results/wind_weather.json
 """
 import argparse
-import io
 import json
 import sys
 from concurrent.futures import ProcessPoolExecutor
@@ -30,23 +29,11 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from qrc_ruby import RydbergChainReservoir, fit_predict, lag_windows, nmse  # noqa: E402
-from qrc_ruby.data import load_wind  # noqa: E402
+from qrc_ruby.data import WEATHER_SITES, load_weather, load_wind  # noqa: E402
 from qrc_ruby.noise import NoiseModel, noisy_probabilities_local  # noqa: E402
 
 H, WINDOW = 6, 8
-SITES = ["Balikesir", "Canakkale", "Izmir", "Manisa", "Tekirdag", "Mugla"]
-
-
-def load_weather(path):
-    """Open-Meteo multi-location CSV: a location table, a blank line, then the data."""
-    text = Path(path).read_text(encoding="utf-8")
-    _, data = text.split("\n\n", 1)
-    df = pd.read_csv(io.StringIO(data))
-    df.columns = ["loc", "time", "speed"]
-    wide = df.pivot(index="time", columns="loc", values="speed")
-    wide.columns = [SITES[i] for i in wide.columns]
-    wide.index = pd.to_datetime(wide.index).tz_localize("Europe/Istanbul")
-    return wide
+SITES = list(WEATHER_SITES)
 
 
 def _chunk(args):
@@ -149,7 +136,7 @@ def score_feats(F, base, idx, n, ytr, yte):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--wind", default="data/epias_ruzgar_saatlik_2024_2026.csv")
-    ap.add_argument("--weather", default="data/open-meteo.csv")
+    ap.add_argument("--weather", default="data/open-meteo-wind100m.csv")
     ap.add_argument("--out", default="results/wind_weather.json")
     a = ap.parse_args()
     main(a.wind, a.weather, a.out)

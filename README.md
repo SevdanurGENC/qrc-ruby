@@ -29,18 +29,28 @@ The quantum reservoir clearly improves on a linear model for the laser series, a
 ## Install and run
 
 ```bash
-pip install -r requirements.txt
+pip install .[all]                       # or: pip install -r requirements.txt (exact versions used)
+python scripts/download_data.py          # Santa Fe and Open-Meteo data; prints the EPIAS steps
+pytest                                   # 15 tests, about 10 s (Pulser tests skip without Pulser)
 python scripts/run_benchmarks.py --tasks santafe_a              # about 10 s
 python scripts/run_benchmarks.py --tasks santafe_a santafe_b wind_6h
 ```
 
-The Santa Fe series is downloaded automatically on first use. The wind data are not redistributed here: export **Gerçek Zamanlı Üretim** (real-time generation) with a free account at <https://seffaflik.epias.com.tr>, and save `data/epias_ruzgar_saatlik_2024_2026.csv` with columns `date,wind_mwh`.
+Data:
+
+- **Santa Fe laser series**: downloaded automatically.
+- **Open-Meteo forecasts**: downloaded by `scripts/download_data.py`. Open-Meteo limits requests per address per day; if it refuses, open the printed address in a browser and save the file as `data/open-meteo-wind100m.csv`.
+- **EPIAS wind generation**: not redistributed. Export **Gerçek Zamanlı Üretim** (real-time generation) with a free account at <https://seffaflik.epias.com.tr>, and save `data/epias_ruzgar_saatlik_2024_2026.csv` with columns `date,wind_mwh`.
+
+Results were produced with Python 3.13, NumPy 2.5.3, pandas 3.0.5, Pulser 1.10.3, QuTiP 5.4.0 and scikit-learn 1.9.1.
 
 ## Layout
 
 - `qrc_ruby/reservoir.py`: exact emulator of the Rydberg-chain reservoir, with shot sampling; `GlobalEncodingReservoir` writes the input window in time through a global detuning (no local addressing needed)
 - `qrc_ruby/baselines.py`: ridge readout, NMSE, lag windows, echo state network
-- `qrc_ruby/data.py`: data loaders
+- `qrc_ruby/data.py`: data loaders (Santa Fe, EPIAS wind, Open-Meteo forecasts)
+- `scripts/download_data.py`: fetches the public data
+- `tests/`: unit tests, including checks against Pulser; run on every push by GitHub Actions
 - `scripts/run_benchmarks.py`: reproduces the table above
 - `qrc_ruby/pulser_backend.py`: the same reservoir as Pulser sequences: local encoding via a detuning map, and global encoding on Pulser's `AnalogDevice` (`global_encoding_sequence`)
 - `qrc_ruby/noise.py`, `scripts/validate_noise.py`, `scripts/run_noise_study.py`: hardware-like noise model, its check against Pulser, and the noise study

@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qrc-ruby"
+version = "0.2.0"
+description = "Quantum reservoir computing on neutral-atom arrays for time-series forecasting"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Sevdanur GENÇ" }]
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.24",
+    "pandas>=2.0",
+]
+
+[project.optional-dependencies]
+# Pulser sequences, their validation and the noise check against Pulser
+pulser = ["pulser>=1.10,<1.11", "pulser-simulation>=1.10,<1.11"]
+# Gradient boosting baseline in the wind scripts
+baselines = ["scikit-learn>=1.3"]
+test = ["pytest>=7"]
+all = ["qrc-ruby[pulser,baselines,test]"]
+
+[project.urls]
+Repository = "https://github.com/SevdanurGENC/qrc-ruby"
+
+[tool.setuptools]
+packages = ["qrc_ruby"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = ["pulser: needs Pulser (pip install .[pulser])"]
