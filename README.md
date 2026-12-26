@@ -44,7 +44,7 @@ The Santa Fe series is downloaded automatically on first use. The wind data are 
 - `scripts/run_benchmarks.py`: reproduces the table above
 - `qrc_ruby/pulser_backend.py`: the same reservoir as Pulser sequences: local encoding via a detuning map, and global encoding on Pulser's `AnalogDevice` (`global_encoding_sequence`)
 - `qrc_ruby/noise.py`, `scripts/validate_noise.py`, `scripts/run_noise_study.py`: hardware-like noise model, its check against Pulser, and the noise study
-- `scripts/run_wind_calendar.py`, `scripts/run_param_sweep.py`: wind with calendar inputs; parameter search
+- `scripts/run_wind_calendar.py`, `scripts/run_wind_weather.py`, `scripts/run_param_sweep.py`: wind with calendar inputs; wind with weather forecasts; parameter search
 - `scripts/validate_pulser.py`: checks Pulser against our emulator for both encodings (largest difference in atom and pair excitations: 2.4e-3 local, 1.2e-3 global)
 
 ## Global encoding (no local addressing)
@@ -82,6 +82,14 @@ Local encoding loses at most 20 % under realistic noise and stays well ahead of 
 ## Wind with calendar inputs
 
 `scripts/run_wind_calendar.py`: trained on all of 2024-2025 with hour-of-day and day-of-year inputs. Test NMSE: linear 0.219, quadratic 0.206, ESN (168 nodes) 0.223, QRC exact 0.215, QRC 125 shots 0.225, QRC realistic noise 125 shots 0.223. No reservoir improves on the linear model here.
+
+## Wind with weather forecasts
+
+`scripts/run_wind_weather.py` adds archived forecasts of the 100 m wind speed at six points (Balikesir, Canakkale, Izmir, Manisa, Tekirdag, Mugla) from the [Open-Meteo](https://open-meteo.com) historical forecast API, valid 6 h ahead. Download them as one CSV with
+
+`https://historical-forecast-api.open-meteo.com/v1/forecast?latitude=39.65,40.15,38.80,39.10,40.98,37.22&longitude=27.88,26.41,26.97,27.60,27.51,27.80&start_date=2024-01-01&end_date=2026-12-25&hourly=wind_speed_100m&wind_speed_unit=ms&timezone=Europe%2FIstanbul&format=csv`
+
+The archive joins the first hours of successive model runs, so these results are an optimistic bound. Test NMSE: linear with forecasts 0.181, linear with cubed speeds 0.158, quadratic 0.159, QRC 125 shots 0.167 (also under realistic noise), QRC exact 0.220, classical random sigmoid features with 125-sample estimates 0.169. The reservoir's gain over the linear model comes from sampling noise acting as a regulariser, which classical random features reproduce.
 
 ## Parameter search
 
