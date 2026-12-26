@@ -39,6 +39,35 @@ def reservoir_sequence(x_window, duration_ns, register, device,
     return seq
 
 
+def global_encoding_sequence(x_window, readout_ns, register, device=None, segment_ns=252,
+                             omega_mhz=1.0, detuning_mhz=1.0):
+    """Global encoding, no local addressing: each value sets the global detuning for one
+    segment (oldest first), then the chain evolves at zero detuning for `readout_ns`.
+
+    Segment and readout durations should be multiples of the channel clock (4 ns).
+    The default device is Pulser's AnalogDevice. Real hardware needs the register to be
+    built from a trap layout; for emulation we lift that requirement.
+    """
+    if device is None:
+        from pulser.devices import AnalogDevice
+        device = dataclasses.replace(AnalogDevice, requires_layout=False)
+    omega, dmax = 2 * np.pi * omega_mhz, 2 * np.pi * detuning_mhz
+    seq = Sequence(register, device)
+    seq.declare_channel("rg", "rydberg_global")
+    for xv in np.clip(np.asarray(x_window, float), 0, 1):
+        seq.add(Pulse.ConstantPulse(segment_ns, omega, dmax * (2 * xv - 1), 0.0), "rg")
+    if readout_ns > 0:
+        seq.add(Pulse.ConstantPulse(readout_ns, omega, 0.0, 0.0), "rg")
+    return seq
+
+
+def irregular_chain_register(n_atoms=8, seed=11, low_um=5.5, high_um=7.5):
+    """Irregular chain used with the global encoding, centred on the origin."""
+    gaps = np.random.default_rng(seed).uniform(low_um, high_um, n_atoms - 1)
+    pos = np.concatenate([[0.0], np.cumsum(gaps)])
+    return Register.from_coordinates([(p - pos.mean(), 0.0) for p in pos], prefix="q"), pos
+
+
 def rydberg_occupations(n_atoms):
     """Occupation table for Pulser's basis order (|r> = basis 0, |g> = basis 1)."""
     return 1 - np.array([[int(b) for b in format(k, f"0{n_atoms}b")] for k in range(2 ** n_atoms)])

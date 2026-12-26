@@ -42,16 +42,27 @@ The Santa Fe series is downloaded automatically on first use. The wind data are 
 - `qrc_ruby/baselines.py`: ridge readout, NMSE, lag windows, echo state network
 - `qrc_ruby/data.py`: data loaders
 - `scripts/run_benchmarks.py`: reproduces the table above
-- `qrc_ruby/pulser_backend.py`: the same reservoir as Pulser sequences (local detuning via a detuning map)
-- `scripts/validate_pulser.py`: checks Pulser against our emulator (largest difference in atom and pair excitations about 2e-3)
+- `qrc_ruby/pulser_backend.py`: the same reservoir as Pulser sequences: local encoding via a detuning map, and global encoding on Pulser's `AnalogDevice` (`global_encoding_sequence`)
+- `scripts/validate_pulser.py`: checks Pulser against our emulator for both encodings (largest difference in atom and pair excitations: 2.4e-3 local, 1.2e-3 global)
 
 ## Global encoding (no local addressing)
 
-If the device has no site-resolved detuning, the 8 input values are applied one after another as segments of a global detuning (0.25 µs each) on an irregularly spaced chain. In exact emulation with the same readout, this gave test NMSE 0.0010 on Santa Fe A and 0.0092 on Santa Fe B, against 0.0144 and 0.0141 for local encoding. These are noiseless results; the settings were chosen on Santa Fe A, and shot noise and the wind task are still to be tested.
+If the device has no site-resolved detuning, the 8 input values are applied one after another as segments of a global detuning on an irregularly spaced chain, which then evolves freely and is read out at 8 times. Settings (geometry, segment length, detuning range; 12 candidates) were chosen on validation data for each task. Test NMSE with the hybrid readout:
+
+| Task | Encoding | No shot noise | 100 shots | 300 shots | 1000 shots |
+|---|---|---|---|---|---|
+| Santa Fe A | local | 0.0144 | 0.063 | 0.048 | 0.032 |
+| Santa Fe A | global | 0.0020 | 0.077 | 0.050 | 0.023 |
+| Santa Fe B | local | 0.0141 | 0.074 | 0.051 | 0.035 |
+| Santa Fe B | global | 0.0084 | 0.089 | 0.063 | 0.040 |
+| Wind 6 h | local | 0.281 | 0.241 | 0.248 | 0.239 |
+| Wind 6 h | global | 0.223 | 0.238 | 0.234 | 0.229 |
+
+Global encoding is clearly better without shot noise, but with 100 to 1000 shots it is on a par with, or slightly worse than, local encoding. It is a workable fallback if Ruby has no local addressing. In Pulser the segments must be multiples of the 4 ns clock, so we use 252 ns.
 
 ## Planned
 
-- Ported to [Pulser](https://github.com/pasqal-io/Pulser) on a mock device with local detuning; still to do: Ruby's device specification, and the global encoding in Pulser
+- Ported to [Pulser](https://github.com/pasqal-io/Pulser): local encoding on a mock device with local detuning, global encoding on `AnalogDevice` (layout requirement lifted for emulation); still to do: Ruby's device specification and trap layout
 - Parallel chains in one register; 8 evolution times × 125 shots per input (better than 2 times × 500 shots at the same budget in emulation)
 - Hardware runs, shot sweep, comparison with the Aquila experiment (Kornjača et al. 2024, arXiv:2407.02553)
 
